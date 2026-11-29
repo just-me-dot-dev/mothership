@@ -1,7 +1,8 @@
 # Mothership
 
-The mothership is the user's control center and second brain. Every project lives
-below it, and every agent session starts here or in one of its projects. This file is
+The mothership is the user's control center. Every project lives below it, side by
+side, so an agent working in one project can see all the others. Every agent session
+starts here or in one of its projects. This file is
 loaded in every session under this directory, including all project sessions. Keep it
 short: it says where things are, not what they contain.
 
@@ -94,6 +95,21 @@ When the vault and a source disagree, the source wins. Fix the vault and log it.
 - From a project session, write to the mothership only in that project's hub note and
   in `log.md`, then commit the mothership.
 - Before larger work, read the hub note: it has the decisions and open threads.
+
+### Across projects
+
+Projects depend on each other: a blog post about a tool, an app that calls an API,
+a deploy repo for a service. The other project is always right next door.
+
+- When a task touches another project, find it in `projects.toml`, then read its
+  code, `README.md`, `AGENTS.md` and hub note in `projects/<name>/` and
+  `vault/projects/<name>.md`. Read the real files; never work from memory or guesses.
+- Facts about the other project come from its repo. If its docs and its code
+  disagree, the code wins.
+- Change another project only when the task asks for it. Each change is committed in
+  the repo it belongs to, never mixed into the current one.
+- If the other project is in the manifest but not cloned, say so and suggest
+  `ms sync`.
 
 ## 6. Workflows
 

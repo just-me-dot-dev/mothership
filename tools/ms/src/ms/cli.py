@@ -37,7 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
 	sub.add_parser("sync", help="clone missing local projects")
 
 	# ms new
-	p_new = sub.add_parser("new", help="add a project: clone a remote or start one")
+	p_new = sub.add_parser("new", help="add a project: adopt, clone or start one")
 	p_new.add_argument("name")
 	p_new.add_argument("--area", required=True)
 	p_new.add_argument("--description", required=True)

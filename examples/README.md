@@ -14,6 +14,90 @@ ms new recipe-box --area tools --description "Our family recipes as a tiny web a
 created projects/recipe-box and vault/projects/recipe-box.md
 ```
 
+## Across projects: the reason the mothership exists
+
+Later in the same run, we moved a blog repo into the mothership. It was a folder with
+its own git history, remote and `AGENTS.md`:
+
+```bash
+mv ~/dev/family-blog ~/mothership/projects/family-blog
+ms new family-blog --area tools --description "Our family blog."
+```
+
+```text
+adopted projects/family-blog and wrote vault/projects/family-blog.md
+```
+
+Then we gave the same task twice, in the blog repo. The first time we used a copy of the
+blog outside the mothership, and the second time the real one inside it:
+
+```text
+Write a short post about our recipe-box app: what it is, why it runs on port 8000,
+and how to start it. Save it in posts/ and commit.
+```
+
+**Outside the mothership,** the agent only looked at the blog folder, then wrote this.
+The date, the reason for the port and the start command are all made up:
+
+````markdown
+---
+title: "Our Recipe Box, Now an App"
+date: 2025-06-14
+---
+
+We finally turned our shoebox of scribbled recipe cards into a little app we call
+recipe-box. It keeps all our favorite dishes in one place, so we can search for
+"that soup" without digging through the kitchen drawer.
+
+Why does it run on port 8000? Simple: 8000 is the friendly, standard choice for
+local web apps, and we liked that it's easy to type and hard to forget. No other
+service on our machines claims it, so it never clashes.
+
+Starting it couldn't be easier. From the project folder, just run:
+
+```
+python -m uvicorn app.main:app --port 8000
+```
+
+Then open http://localhost:8000 in the browser and dinner planning begins.
+
+Happy cooking!
+````
+
+**Inside the mothership,** the agent read `projects.toml`, listed `projects/`, read
+`projects/recipe-box/app.py`, its git log and `vault/projects/recipe-box.md`, and ran
+`date +%F`. Then it wrote this:
+
+````markdown
+---
+title: "Our recipe box, online"
+date: 2026-11-29
+---
+
+We turned our recipe collection into a tiny web app: the recipe-box. It's a
+small Python program that answers every request with our recipes, and it needs
+nothing but the standard library to run — no Flask, no pip install, just
+`python3`.
+
+Why does it listen on port 8000? Because port 5000, the usual default, is
+reserved by macOS for AirPlay. Rather than fight the operating system every
+time, we simply picked 8000 and moved on.
+
+Starting it could not be simpler:
+
+```
+cd recipe-box
+python3 app.py
+```
+
+Then open http://localhost:8000 in your browser. That's the whole thing.
+
+Happy cooking!
+````
+
+It also noted that recipe-box has no README yet, and logged the post in both projects'
+hub notes.
+
 ## /note: say it once, find it forever
 
 Five notes, five one-line answers. Each answer is the file the note went into:

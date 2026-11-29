@@ -1,59 +1,81 @@
 # mothership
 
-**Your coding agent forgets everything after every session. The mothership gives it a
-memory, and the agent keeps that memory up to date itself.**
+**Your projects can't see each other. The mothership puts them side by side, so your
+coding agent can.**
 
-You never write a note again. You say it in one line, and the agent files it in the
-right place, links it, logs it and commits it. Later you ask, and you get a one-line
-answer:
+You write a blog post about your app, so you start your agent in the blog repo. It
+knows the blog's rules, but it has never seen your app. You switch to the app repo,
+and now it knows the code but not the blog. Every project is an island, and the
+agent only ever sees the one it's standing on.
+
+The mothership is one repo that holds all your projects in `projects/`, plus one
+`AGENTS.md` at the top that every session loads. Start your agent in any project and
+it knows every other project: where it is, what it does, and what you decided about
+it.
+
+## See the difference
+
+We gave the same task to the same agent twice, in a blog repo: *"Write a short post
+about our recipe-box app: what it is, why it runs on port 8000, and how to start it."*
+
+**The blog repo on its own.** The agent had never seen recipe-box, so it made
+everything up, and it sounded confident about it:
 
 ```text
-you   /note recipe-box runs on port 8000, because macOS uses 5000 for AirPlay
-agent → vault/projects/recipe-box.md
+Why does it run on port 8000? Simple: 8000 is the friendly, standard choice for
+local web apps [...]
 
-you   /ask which port does recipe-box use
-agent 8000
-
-you   /ask why not port 5000
-agent macOS uses 5000 for AirPlay (user, 2026-11-29)
-
-you   /ask what's the wifi password
-agent Not in the vault.
+python -m uvicorn app.main:app --port 8000
 ```
 
-That's real output from a fresh clone of this repo. It's plain Markdown and git.
-There's no database and no vector index. It works with [pi](https://pi.dev) and
-[Claude Code](https://claude.com/claude-code), and with any agent that reads
-`AGENTS.md`.
+There's no uvicorn in recipe-box, and that's not why it uses port 8000.
 
-Setup takes about five minutes.
+**The same blog repo inside the mothership.** The agent looked up `projects.toml`,
+read `projects/recipe-box/app.py` and the project's notes, and got every fact right:
+
+```text
+Why does it listen on port 8000? Because port 5000, the usual default, is
+reserved by macOS for AirPlay. [...]
+
+cd recipe-box
+python3 app.py
+```
+
+Both outputs are real and unedited apart from the cuts. [`examples/`](examples/README.md)
+has the full run.
 
 ## What you get
+
+| You want to ... | You do | What happens |
+|---|---|---|
+| start a new project | `/new-project recipe-box` | the agent asks a few questions, creates the repo (on GitHub if you like), clones it, registers it, writes its notes |
+| bring in a repo you have | `/new-project dotfiles` and give the URL | it's cloned into `projects/dotfiles/` and registered |
+| bring in a folder you have | move it to `projects/`, then `/new-project` | adopted as it is, with its git history and remote |
+| work across projects | start in one, mention the other | the agent reads the other repo next door |
+| close a work session | `/wrapup` | what happened, what you decided and what's open goes into the project's notes |
+| see every repo at once | `ms status` | branch, changes, ahead/behind and last commit of every project |
+| set up a new machine | clone the mothership, `./setup.sh`, `ms sync` | every project is back where it was |
+
+And as a bonus, a second brain that writes itself:
 
 | You want to ... | You type | You get |
 |---|---|---|
 | remember something | `/note the NAS backup runs every night at 02:00 and keeps 14 days` | `→ vault/areas/homelab.md` |
 | change a fact | `/note the NAS backup now keeps 30 days instead of 14` | `→ vault/areas/homelab.md (replaced: kept 14 days)` |
-| keep an idea | `/note idea: a weekly meal planner that picks five dinners from recipe-box` | `→ vault/ideas/meal-planner.md` |
-| save a lesson | `/note python slim images have no curl, so compose healthchecks use python -c urllib instead` | `→ vault/knowledge/docker/compose-healthchecks.md` |
 | know something | `/ask how long are NAS backups kept` | `30 days` |
-| see a project's state | `/ask is recipe-box clean` | `Yes.` |
-| close a work session | `/wrapup we chose the stdlib over Flask` | hub note, decision, log and status updated, committed |
-| keep an article | `/ingest https://example.com/article` | the page saved untouched, plus a knowledge note in your words |
-| start a project | `/new-project recipe-box tools` | repo, manifest entry, hub note, `AGENTS.md` |
-| check that nothing drifted | `/lint` | a table of problems, mechanical ones already fixed |
-| see every repo at once | `ms status` | branch, changes, ahead/behind, last commit of every project |
+| keep an article | `/ingest <url>` | the page saved untouched, plus a note in the agent's words |
+| check that nothing drifted | `/lint` | a list of problems, the mechanical ones already fixed |
 
-Every one of these is a commit, so nothing is ever lost and you can undo anything with
-git.
+Every one of these ends in a git commit, so nothing is ever lost and anything can be
+undone.
 
 ## Quick start
 
 You need `git`, [uv](https://docs.astral.sh/uv/) and pi or Claude Code.
 
-**1. Get your own copy, and keep it private.** Your mothership will soon know your
-servers, projects and plans. Click **Use this template** on GitHub and pick
-**Private**, or clone it and point it at a private repo of your own:
+**1. Get your own copy, and keep it private.** Your mothership will soon know all your
+projects and plans. Click **Use this template** on GitHub and pick **Private**, or
+clone it and point it at a private repo of your own:
 
 ```bash
 git clone https://github.com/just-me-dot-dev/mothership ~/mothership
@@ -62,8 +84,8 @@ git remote set-url origin git@github.com:<you>/mothership.git   # a PRIVATE repo
 ```
 
 **2. Run the setup.** It puts `ms` on your PATH and links the slash commands into pi
-(`~/.pi/agent/prompts/`) and Claude Code (`~/.claude/commands/`). It never overwrites a
-command you already have.
+(`~/.pi/agent/prompts/`) and Claude Code (`~/.claude/commands/`). It never overwrites
+anything you already have.
 
 ```bash
 ./setup.sh
@@ -76,98 +98,122 @@ linked ~/.pi/agent/prompts/note.md
 ok: 0 projects, manifest, clones, notes and commands agree
 ```
 
-**3. Tell it something.** Start your agent in the mothership and type:
+**3. Bring in your first two projects.** Pick two that belong together, like an app
+and its docs, or a tool and the blog that writes about it. Start your agent in
+`~/mothership` and type:
 
 ```text
-/note I keep my dotfiles in ~/dotfiles and back them up to the NAS
+/new-project my-app
 ```
 
-You get one line back: the file it went into. Run `git log` and you'll find the commit.
+The agent asks where the code lives, sets it up in `projects/`, and registers it. Do
+the same for the second one.
 
-**4. Bring in your projects.** Existing repos get cloned into `projects/`, new ones
-start there:
+**4. Work across them.** Start your agent inside one project and ask for something that
+needs the other:
 
 ```bash
-ms new dotfiles --area tools --description "My shell and editor config." \
-	--remote git@github.com:<you>/dotfiles.git
-ms new recipe-box --area tools --description "Our family recipes as a tiny web app."
+cd ~/mothership/projects/my-blog
 ```
 
-Or just type `/new-project recipe-box` and let the agent ask you the rest.
-
-**5. Work the way you always do, plus one command.** Start your agent inside a project
-(`cd ~/mothership/projects/recipe-box`) and work as usual. At the end, type `/wrapup`.
-The agent writes down what happened, what you decided and what's still open. Tomorrow
-it reads that back before it starts.
-
-## Examples
-
-[`examples/`](examples/README.md) has full sessions from a fresh clone: every command,
-the agent's real answer and the git diff it made. Here's one: a `/wrapup` after a short
-coding session in `projects/recipe-box`:
-
-```diff
- ## Decisions
-
- - Runs on port 8000: macOS uses 5000 for AirPlay (user, 2026-11-29)
-+- Stdlib `http.server` instead of Flask: zero dependencies (user, 2026-11-29)
-
- ## Log
-
- - 2026-11-29 created
-+- 2026-11-29 first server: minimal stdlib `http.server` on :8000 answering `recipes`, plus `.gitignore` (root commit 4f22ec0)
-+- 2026-11-29 note: chose stdlib over Flask to keep zero dependencies (user, 2026-11-29)
+```text
+Write a post about my-app: what it does and how to install it.
 ```
+
+The agent reads `projects/my-app/` next door. When you're done, type `/wrapup`.
+
+## Projects in the mothership
+
+Every project is its own git repo in `projects/<name>/`, with its own remote, history
+and deploys. The mothership doesn't touch that; it's not a monorepo and there are no
+submodules. It only keeps three things per project: a line in `projects.toml`, the
+clone in `projects/`, and a hub note in `vault/projects/<name>.md`.
+
+Who creates what:
+
+| Situation | Who does what |
+|---|---|
+| Brand-new project, on GitHub | `/new-project`: the agent runs `gh repo create <name> --private` (or asks you for an empty repo), clones it, registers it |
+| Brand-new project, local only | `/new-project`: `ms new` runs `git init` in `projects/<name>/`; add a remote any time later |
+| Repo that exists on a server | `/new-project` with the URL: `ms new --remote <url>` clones it |
+| Folder somewhere on your disk | you move it (or say yes when the agent asks to), `ms new` adopts it with its remote |
+| New machine | you clone the mothership, `ms sync` clones every project from `projects.toml` |
+
+`projects/` is gitignored. The mothership's own history only has the manifest and the
+notes, never your code.
+
+## Working across projects
+
+Agents load `AGENTS.md` from the directory they start in and from every parent
+directory. That's the whole trick. A session in `projects/my-blog/` loads the blog's
+`AGENTS.md` *and* the mothership's `AGENTS.md` above it, and the mothership's one says:
+
+- Every project is listed in `projects.toml` and cloned in `projects/<name>/`.
+- When a task touches another project, read its real code, `README.md`, `AGENTS.md` and
+  hub note. Never work from memory.
+- If the other project's docs and code disagree, the code wins.
+- Change another project only when the task asks for it, and commit each change in the
+  repo it belongs to.
+
+Typical cases:
+
+- a blog or docs repo writing about a tool, with the tool's real code and flags
+- a frontend calling a backend, with the backend's real routes
+- a deploy repo for a service, with the service's real ports and env vars
+- a shared library and the apps that use it: "which of my projects still use v1?"
+
+## Bonus: a second brain
+
+The same vault that holds the project notes also holds everything else you know. You
+never edit it by hand. You talk, and the agent files, links, logs and commits:
+
+```text
+/note recipe-box runs on port 8000, because macOS uses 5000 for AirPlay
+→ vault/projects/recipe-box.md
+
+/ask why not port 5000
+macOS uses 5000 for AirPlay (user, 2026-11-29)
+
+/ask what's the wifi password
+Not in the vault.
+```
+
+The pattern is Andrej Karpathy's
+[LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f): sources
+stay untouched, the agent compiles what you know into plain Markdown, and `AGENTS.md`
+is the schema. Search is `rg`. There's no vector index that could go stale.
 
 ## How it works
 
 ```text
 mothership/
-├── AGENTS.md        the schema: where things live, who may write where
+├── AGENTS.md        the schema: projects, notes, who may write where
 ├── CLAUDE.md        points Claude Code to AGENTS.md
 ├── projects.toml    the list of every project
 ├── projects/        one clone per project, each its own repo (gitignored)
-├── vault/           the wiki: plain Markdown with [[wikilinks]]
-│   ├── index.md     the catalog
-│   ├── log.md       one line per event, append-only
+├── vault/           plain Markdown with [[wikilinks]]
 │   ├── projects/    one hub note per project: decisions, open threads, log
 │   ├── areas/       tools, homelab, home, ... with their projects
 │   ├── knowledge/   how-tos and lessons, one topic per note
 │   ├── decisions/   one file per big decision
 │   ├── ideas/       your ideas, in your own words
-│   └── sources/     raw material: clips, files, notes (never edited)
+│   ├── sources/     raw material: clips, files, notes (never edited)
+│   ├── index.md     the catalog
+│   └── log.md       one line per event, append-only
 ├── prompts/         the slash commands
 └── tools/ms/        the ms command line tool
 ```
 
-The pattern is Andrej Karpathy's
-[LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f), in
-three layers:
-
-1. **Sources** are the truth: your project repos, live git state, and the articles and
-   files in `vault/sources/`. The agent reads them and never rewrites them.
-2. **The vault** is what you know, compiled from the sources and kept current by the
-   agent.
-3. **The schema** is `AGENTS.md` plus the prompts: how the vault is built and which
-   workflows keep it alive.
-
-Agents load `AGENTS.md` from every parent directory. So when you start a session in
-`projects/recipe-box/`, the agent reads the project's own rules *and* the mothership's
-rules, and knows where to write things down.
-
 ## The rules that keep it true
 
-A wiki an agent writes is only worth something if it can't quietly turn into fiction.
-`AGENTS.md` makes sure of that:
-
 - **The source wins.** When a note and the repo disagree, the note is wrong. The agent
-  fixes it and keeps the old value in one line: `Until 2026-11-29: kept 14 days.`
+  fixes it and keeps the old value in one line.
 - **One home per fact.** How a project works lives in its repo, what happened lives in
   the hub note. The agent links, it never copies.
-- **Ownership zones.** Your ideas are never reworded, sources are never edited, and
-  generated pages are never edited by hand.
 - **Live state is computed.** `ms status` reads git every time; nobody writes "clean"
   into a note.
+- **Boundaries.** The agent writes only inside the mothership and its projects, and
+  never runs `setup.sh`.
 - **No secrets.** A note says *where* a password lives, never the password.
 - **`/ask` never guesses.** If it's not in the vault, the answer is `Not in the vault.`
 
@@ -178,6 +224,7 @@ ms list [--area A] [--status S]   every project in projects.toml
 ms status [--fetch] [--write]     live git state of every clone (--write: vault/status.md)
 ms sync                           clone what is missing (new machine? this is it)
 ms new NAME --area A --description D [--remote URL]
+                                  adopt projects/NAME, clone URL, or start a new repo
 ms areas                          refresh the project lists in the area notes
 ms check                          manifest, clones, hub notes and commands agree?
 ms root                           where the mothership is (the prompts use this)
@@ -192,26 +239,22 @@ runs the tests.
 `./setup.sh`. Any agent that reads `AGENTS.md` (Codex, Cursor, ...) follows the rules;
 paste a prompt from `prompts/` to run a workflow.
 
-**Why not Obsidian, Notion or a RAG server?** Because the agent is the editor. Plain
-Markdown in git is something every agent can read, write, search with `rg` and commit,
-and every change can be reviewed and undone. A vector index is one more thing that goes
-stale.
+**Do my projects have to move?** Yes, into `projects/`, because that's what puts them
+under the mothership's `AGENTS.md`. Their remotes, branches and history stay exactly as
+they are.
 
-**Is my data safe?** It's as private as the repo you push it to. Keep it private, and
-keep secrets in your password manager. The vault only says where they are.
-
-**What about a new machine?** Clone your mothership, run `./setup.sh` and `ms sync`,
-and every project is back where it was.
+**Is my data safe?** It's as private as the repo you push it to. Keep the mothership
+private, and keep secrets in your password manager.
 
 **How do I keep it healthy?** Run `/wrapup` at the end of every session that changed
 something, and `/lint` once a week.
 
 ## Limits
 
-- The agent writes the vault, so it can also get things wrong. Every change is a commit:
+- The agent writes the notes, so it can also get things wrong. Every change is a commit:
   read the diffs now and then, and `git revert` what you don't like.
-- The model can misread a note or file it in an odd place. The one-line reply tells you
-  where it went, so you notice right away.
+- Reading the project next door costs time and tokens. The agent reads what the task
+  needs, not everything.
 - It's built for one person with many projects, not for a team editing at once.
 
 ## Story

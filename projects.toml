@@ -1,0 +1,9 @@
+# Every project of the mothership. Add projects with `ms new` (or /new-project).
+#
+# [[project]]
+# name = "recipe-box"                              # folder name in projects/
+# remote = "git@github.com:you/recipe-box.git"     # optional: empty = local only
+# area = "tools"                                   # one of the areas in AGENTS.md
+# status = "active"                                # active, maintenance, paused, idea, archived, unknown
+# local = true                                     # cloned on this machine
+# description = "Our family recipes as a tiny web app."

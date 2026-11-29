@@ -1,0 +1,51 @@
+#!/usr/bin/env -S uv run
+
+from pathlib import Path
+
+from ms.commands.new_cmd import run_new
+from ms.manifest import load_manifest
+
+TEMPLATE: str = """---
+owner: agent
+area:
+status:
+remote:
+path:
+---
+# {{title}}
+
+{{description}}
+"""
+
+
+def make_root(tmp_path: Path) -> Path:
+	"""
+	This function builds an empty mothership with a manifest and a template.
+	"""
+	(tmp_path / "projects").mkdir()
+	(tmp_path / "vault" / "_templates").mkdir(parents=True)
+	(tmp_path / "vault" / "_templates" / "project.md").write_text(TEMPLATE)
+	(tmp_path / "projects.toml").write_text("")
+	return tmp_path
+
+
+def test_new_without_remote_starts_a_repo(tmp_path: Path) -> None:
+	"""
+	A project without a remote gets a fresh repo, a manifest entry and a hub note.
+	"""
+	root: Path = make_root(tmp_path)
+	assert run_new(root, "recipe-box", "tools", "Recipes.", "") == 0
+	assert (root / "projects" / "recipe-box" / ".git").exists()
+	assert load_manifest(root / "projects.toml")[0].remote == ""
+	note: str = (root / "vault" / "projects" / "recipe-box.md").read_text()
+	assert "area: tools" in note
+	assert "Recipes." in note
+
+
+def test_new_rejects_bad_names(tmp_path: Path) -> None:
+	"""
+	Upper case names are refused before anything is created.
+	"""
+	root: Path = make_root(tmp_path)
+	assert run_new(root, "Recipe", "tools", "Recipes.", "") == 2
+	assert not (root / "projects" / "Recipe").exists()

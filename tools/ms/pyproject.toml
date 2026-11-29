@@ -1,0 +1,24 @@
+[project]
+name = "ms"
+version = "0.1.0"
+description = "Command line tool for the mothership: project manifest, status and sync."
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+ms = "ms.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.9,<0.13"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.ruff.format]
+indent-style = "tab"
+
+[tool.ruff.lint]
+select = ["E", "F", "EXE"]
+# Library modules keep the shebang but are not executable.
+ignore = ["EXE001"]

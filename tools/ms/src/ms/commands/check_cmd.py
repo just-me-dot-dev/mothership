@@ -60,6 +60,15 @@ def check_notes(root: Path, projects: list[Project]) -> list[str]:
 	return problems
 
 
+def check_areas(root: Path, projects: list[Project]) -> list[str]:
+	"""
+	This function checks that the area of every project has an area note.
+	"""
+	notes: set[str] = {n.stem for n in (vault_dir(root) / "areas").glob("*.md")}
+	missing: set[str] = {p.area for p in projects} - notes
+	return [f"area '{a}' has no note vault/areas/{a}.md" for a in sorted(missing)]
+
+
 def check_command_links(root: Path) -> list[str]:
 	"""
 	This function checks that the slash commands of the mothership are linked
@@ -88,12 +97,14 @@ def run_check(root: Path) -> int:
 	problems: list[str] = (
 		check_clones(root, projects)
 		+ check_notes(root, projects)
+		+ check_areas(root, projects)
 		+ check_command_links(root)
 	)
 	for problem in problems:
 		print(problem)
 	if not problems:
 		print(
-			f"ok: {len(projects)} projects, manifest, clones, notes and commands agree"
+			f"ok: {len(projects)} projects, manifest, clones, notes, areas and "
+			"commands agree"
 		)
 	return 1 if problems else 0

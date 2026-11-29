@@ -3,8 +3,10 @@ description: Add a project to the mothership (clone or new repo, manifest, hub n
 argument-hint: "<name> [area]"
 ---
 Add the project from these arguments to the mothership (find it with `ms root`):
-$ARGUMENTS. The first word is the project name, an optional second word the
-area. Follow the mothership AGENTS.md.
+$ARGUMENTS. The first word is the project name (lower case, no spaces), an
+optional second word the area. If the second word is not an area from AGENTS.md,
+it is probably part of the name: ask, and suggest the name with hyphens
+(`my-api`). Follow the mothership AGENTS.md.
 
 1. Ask the user in one message for what you do not know yet: a one-line
    description, the area (one from AGENTS.md), what the project should do in a

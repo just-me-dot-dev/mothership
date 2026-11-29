@@ -22,6 +22,13 @@ def init_repo(target: Path) -> bool:
 	return result.returncode == 0
 
 
+def known_areas(root: Path) -> list[str]:
+	"""
+	This function returns the areas that have a note in vault/areas/.
+	"""
+	return sorted(note.stem for note in (vault_dir(root) / "areas").glob("*.md"))
+
+
 def run_new(root: Path, name: str, area: str, description: str, remote: str) -> int:
 	"""
 	This function adds a project to the mothership: it adopts a repository that
@@ -32,6 +39,13 @@ def run_new(root: Path, name: str, area: str, description: str, remote: str) -> 
 	# Validate before touching anything
 	if name != name.lower() or " " in name:
 		print("project names are lower case without spaces")
+		return 2
+	areas: list[str] = known_areas(root)
+	if area not in areas:
+		print(
+			f"area '{area}' has no note vault/areas/{area}.md; use one of: "
+			f"{', '.join(areas) or 'none yet'}, or write the area note first"
+		)
 		return 2
 	if any(p.name == name for p in load_manifest(manifest_path(root))):
 		print(f"project '{name}' already exists in the manifest")

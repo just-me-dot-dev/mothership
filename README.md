@@ -62,7 +62,7 @@ runs.
 | work across projects | start in one, mention the other | the agent reads the other repo next door |
 | close a work session | `/wrapup` | what happened, what you decided and what's open goes into the project's notes |
 | see every repo at once | `ms status` | branch, changes, ahead/behind and last commit of every project |
-| set up a new machine | clone the mothership, `./setup.sh`, `ms sync` | every project is back where it was |
+| set up a new machine | clone the mothership, `./setup.sh`, `ms sync` | every project with a remote is back where it was |
 
 And as a bonus, a second brain that writes itself:
 
@@ -79,11 +79,13 @@ undone.
 
 ## Quick start
 
-You need `git`, [uv](https://docs.astral.sh/uv/) and pi or Claude Code.
+You need `git`, [uv](https://docs.astral.sh/uv/) and pi or Claude Code. To let the
+agent create GitHub repos for new projects, also install `gh` and run `gh auth login`;
+without it, the agent asks you to create the repo yourself.
 
 **1. Get your own copy, and keep it private.** Your mothership will soon know all your
 projects and plans. Click **Use this template** on GitHub and pick **Private**, or
-clone it and point it at a private repo of your own:
+create an empty private repo first, then clone the blueprint and point it there:
 
 ```bash
 git clone https://github.com/just-me-dot-dev/mothership ~/mothership
@@ -103,8 +105,11 @@ anything you already have.
 linked ~/.local/bin/ms
 linked ~/.pi/agent/prompts/note.md
 ...
-ok: 0 projects, manifest, clones, notes and commands agree
+ok: 0 projects, manifest, clones, notes, areas and commands agree
 ```
+
+If the setup says `~/.local/bin` is not on your PATH, add the line it prints, open a
+new terminal, and only then start your agent: it needs `ms` on its PATH.
 
 **3. Bring in your first two projects.** Pick two that belong together, like a frontend
 and its backend, or a service and its deploy config. Start your agent in
@@ -113,6 +118,8 @@ and its backend, or a service and its deploy config. Start your agent in
 ```text
 /new-project my-api
 ```
+
+Project names are lower case, with hyphens instead of spaces.
 
 The agent asks where the code lives, sets it up in `projects/`, and registers it. Do
 the same for the second one.
@@ -145,7 +152,7 @@ Who creates what:
 | Brand-new project, local only | `/new-project`: `ms new` runs `git init` in `projects/<name>/`; add a remote any time later |
 | Repo that exists on a server | `/new-project` with the URL: `ms new --remote <url>` clones it |
 | Folder somewhere on your disk | you move it (or say yes when the agent asks to), `ms new` adopts it with its remote |
-| New machine | you clone the mothership, `ms sync` clones every project from `projects.toml` |
+| New machine | you clone the mothership, `ms sync` clones every project from `projects.toml` that has a remote; local-only projects exist only on the machine where you made them |
 
 `projects/` is gitignored. The mothership's own history only has the manifest and the
 notes, never your code.
@@ -234,7 +241,7 @@ ms sync                           clone what is missing (new machine? this is it
 ms new NAME --area A --description D [--remote URL]
                                   adopt projects/NAME, clone URL, or start a new repo
 ms areas                          refresh the project lists in the area notes
-ms check                          manifest, clones, hub notes and commands agree?
+ms check                          manifest, clones, hub notes, areas and commands agree?
 ms root                           where the mothership is (the prompts use this)
 ```
 

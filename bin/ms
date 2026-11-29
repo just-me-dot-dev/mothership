@@ -1,4 +1,8 @@
 #!/bin/sh
 # Run the ms tool of the mothership from any directory.
 root=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+# The first run builds the environment of ms and downloads its packages
+if [ ! -d "$root/tools/ms/.venv" ]; then
+	echo "preparing ms (first run, needs the network) ..." >&2
+fi
 exec uv run --quiet --project "$root/tools/ms" ms "$@"

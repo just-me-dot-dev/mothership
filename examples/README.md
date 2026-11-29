@@ -309,7 +309,7 @@ repo in `projects/dotfiles/`, added it to `projects.toml`, and wrote a hub note 
 first open threads and a short `AGENTS.md` for the project:
 
 ```text
-ok: 2 projects, manifest, clones, notes and commands agree
+ok: 2 projects, manifest, clones, notes, areas and commands agree
 ```
 
 ## /lint: the weekly check-up

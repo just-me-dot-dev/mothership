@@ -26,6 +26,8 @@ def make_root(tmp_path: Path) -> Path:
 	(tmp_path / "projects").mkdir()
 	(tmp_path / "vault" / "_templates").mkdir(parents=True)
 	(tmp_path / "vault" / "_templates" / "project.md").write_text(TEMPLATE)
+	(tmp_path / "vault" / "areas").mkdir()
+	(tmp_path / "vault" / "areas" / "tools.md").write_text("# tools\n")
 	(tmp_path / "projects.toml").write_text("")
 	return tmp_path
 
@@ -74,3 +76,14 @@ def test_new_refuses_a_plain_folder(tmp_path: Path) -> None:
 	root: Path = make_root(tmp_path)
 	(root / "projects" / "loose").mkdir()
 	assert run_new(root, "loose", "tools", "Loose.", "") == 2
+
+
+def test_new_rejects_unknown_area(tmp_path: Path) -> None:
+	"""
+	An area without a note is refused, so "/new-project my api" cannot create
+	the area "api" by accident.
+	"""
+	root: Path = make_root(tmp_path)
+	assert run_new(root, "my", "api", "My API.", "") == 2
+	assert not (root / "projects" / "my").exists()
+	assert load_manifest(root / "projects.toml") == []

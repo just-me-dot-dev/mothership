@@ -35,7 +35,11 @@ def run_sync(root: Path) -> int:
 		if is_repo(target):
 			continue
 		if not project.remote:
-			print(f"{project.name}: no remote and no clone, nothing to clone from")
+			print(
+				f"{project.name}: local only, no remote to clone from. It only "
+				"exists on the machine where it was made; give it a remote to "
+				"back it up"
+			)
 			failed += 1
 			continue
 		print(f"cloning {project.name} ...")

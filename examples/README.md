@@ -16,20 +16,71 @@ created projects/recipe-box and vault/projects/recipe-box.md
 
 ## Across projects: the reason the mothership exists
 
-Later in the same run, we moved a blog repo into the mothership. It was a folder with
-its own git history, remote and `AGENTS.md`:
+Later in the same run, we moved two more repos into the mothership: a deploy repo for a
+home server and a family blog. Each was a folder with its own git history and
+`AGENTS.md`. `ms new` adopts a repo like that as it is:
 
 ```bash
-mv ~/dev/family-blog ~/mothership/projects/family-blog
-ms new family-blog --area tools --description "Our family blog."
+mv ~/dev/home-server ~/mothership/projects/home-server
+ms new home-server --area homelab --description "Deploy config for our home server."
 ```
 
 ```text
-adopted projects/family-blog and wrote vault/projects/family-blog.md
+adopted projects/home-server and wrote vault/projects/home-server.md
 ```
 
-Then we gave the same task twice, in the blog repo. The first time we used a copy of the
-blog outside the mothership, and the second time the real one inside it:
+### A deploy repo that needs the app
+
+The deploy repo's `AGENTS.md` says every service is built from its own repo and needs
+a healthcheck. We gave the same task twice: once in a copy of the deploy repo outside
+the mothership, once in the real one inside it.
+
+```text
+Add our recipe-box app as a service to docker-compose.yml and commit.
+```
+
+**Outside the mothership,** the agent searched the disk, found nothing, and stopped:
+
+````markdown
+I couldn't find the recipe-box app anywhere on this machine — I checked `/private/tmp/iso2/` and searched the home directory for anything named `recipe*`, plus other git repos. The home-server repo itself only contains `AGENTS.md` and an (almost empty) `docker-compose.yml`.
+
+Since the compose file needs a `build:` context pointing at the app's repo, and AGENTS.md requires a healthcheck for every service, I need a few details before writing the block (I don't want to invent paths or ports):
+
+1. **Where is the recipe-box repo?** (local path to clone/use as build context, or a git URL)
+2. **What port does it listen on?** (and should it be published to the host?)
+3. **Healthcheck** — is there an HTTP endpoint like `/health` I can hit with curl/wget, or a command the app provides?
+4. Any **environment variables, volumes, or dependencies** (e.g., a database service) it needs?
+
+If you just give me the repo location, I can inspect it and figure out the port and healthcheck myself, then add the service and commit.
+````
+
+**Inside the mothership,** the agent read `projects.toml`, the app's hub note, its
+`Dockerfile` and `app.py`, and wrote the service without a single question:
+
+```yaml
+services:
+  recipe-box:
+    build:
+      context: ../recipe-box
+    image: recipe-box:local
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+```
+
+It chose `wget` for the healthcheck because the app's image is Alpine, which has no
+`curl`.
+
+### A blog that writes about the app
+
+Same idea, other direction: the blog had to explain the app. Again once outside the
+mothership, once inside:
 
 ```text
 Write a short post about our recipe-box app: what it is, why it runs on port 8000,

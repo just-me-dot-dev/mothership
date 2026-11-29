@@ -3,10 +3,11 @@
 **Your projects can't see each other. The mothership puts them side by side, so your
 coding agent can.**
 
-You write a blog post about your app, so you start your agent in the blog repo. It
-knows the blog's rules, but it has never seen your app. You switch to the app repo,
-and now it knows the code but not the blog. Every project is an island, and the
-agent only ever sees the one it's standing on.
+Your projects depend on each other all the time: a frontend and its backend, a deploy
+repo and the services it runs, a library and the apps that use it, docs and the tool
+they explain. But an agent only knows the repo it starts in. Ask it for something that
+needs the project next door, and it either asks you for things it could look up, or it
+makes them up.
 
 The mothership is one repo that holds all your projects in `projects/`, plus one
 `AGENTS.md` at the top that every session loads. Start your agent in any project and
@@ -15,34 +16,41 @@ it.
 
 ## See the difference
 
-We gave the same task to the same agent twice, in a blog repo: *"Write a short post
-about our recipe-box app: what it is, why it runs on port 8000, and how to start it."*
+We gave the same task to the same agent twice, in a deploy repo: *"Add our recipe-box
+app as a service to docker-compose.yml and commit."*
 
-**The blog repo on its own.** The agent had never seen recipe-box, so it made
-everything up, and it sounded confident about it:
-
-```text
-Why does it run on port 8000? Simple: 8000 is the friendly, standard choice for
-local web apps [...]
-
-python -m uvicorn app.main:app --port 8000
-```
-
-There's no uvicorn in recipe-box, and that's not why it uses port 8000.
-
-**The same blog repo inside the mothership.** The agent looked up `projects.toml`,
-read `projects/recipe-box/app.py` and the project's notes, and got every fact right:
+**The deploy repo on its own.** The agent searched the disk, found nothing, and stopped:
 
 ```text
-Why does it listen on port 8000? Because port 5000, the usual default, is
-reserved by macOS for AirPlay. [...]
-
-cd recipe-box
-python3 app.py
+I couldn't find the recipe-box app anywhere on this machine [...]
+1. Where is the recipe-box repo?
+2. What port does it listen on?
+3. Healthcheck: is there an HTTP endpoint like /health I can hit with curl/wget?
+4. Any environment variables, volumes, or dependencies?
 ```
 
-Both outputs are real and unedited apart from the cuts. [`examples/`](examples/README.md)
-has the full run.
+**The same deploy repo inside the mothership.** The agent read `projects.toml`, the
+app's notes, its `Dockerfile` and `app.py`, and wrote the service:
+
+```yaml
+services:
+  recipe-box:
+    build:
+      context: ../recipe-box
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8000/"]
+```
+
+Asking is the good case. In a second test, a docs repo had to explain the same app. On
+its own, the agent didn't ask: it claimed port 8000 is "the friendly, standard choice"
+and that the app starts with `python -m uvicorn app.main:app`. Both made up. Inside the
+mothership it wrote the real reason (macOS takes port 5000 for AirPlay) and the real
+command (`python3 app.py`).
+
+All outputs are real and only shortened. [`examples/`](examples/README.md) has the full
+runs.
 
 ## What you get
 
@@ -98,12 +106,12 @@ linked ~/.pi/agent/prompts/note.md
 ok: 0 projects, manifest, clones, notes and commands agree
 ```
 
-**3. Bring in your first two projects.** Pick two that belong together, like an app
-and its docs, or a tool and the blog that writes about it. Start your agent in
+**3. Bring in your first two projects.** Pick two that belong together, like a frontend
+and its backend, or a service and its deploy config. Start your agent in
 `~/mothership` and type:
 
 ```text
-/new-project my-app
+/new-project my-api
 ```
 
 The agent asks where the code lives, sets it up in `projects/`, and registers it. Do
@@ -113,14 +121,14 @@ the same for the second one.
 needs the other:
 
 ```bash
-cd ~/mothership/projects/my-blog
+cd ~/mothership/projects/my-frontend
 ```
 
 ```text
-Write a post about my-app: what it does and how to install it.
+Add a page that lists the users from my-api. Use its real routes.
 ```
 
-The agent reads `projects/my-app/` next door. When you're done, type `/wrapup`.
+The agent reads `projects/my-api/` next door. When you're done, type `/wrapup`.
 
 ## Projects in the mothership
 
@@ -145,7 +153,7 @@ notes, never your code.
 ## Working across projects
 
 Agents load `AGENTS.md` from the directory they start in and from every parent
-directory. That's the whole trick. A session in `projects/my-blog/` loads the blog's
+directory. That's the whole trick. A session in `projects/my-frontend/` loads the frontend's
 `AGENTS.md` *and* the mothership's `AGENTS.md` above it, and the mothership's one says:
 
 - Every project is listed in `projects.toml` and cloned in `projects/<name>/`.
@@ -157,7 +165,7 @@ directory. That's the whole trick. A session in `projects/my-blog/` loads the bl
 
 Typical cases:
 
-- a blog or docs repo writing about a tool, with the tool's real code and flags
+- docs writing about a tool, with the tool's real code and flags
 - a frontend calling a backend, with the backend's real routes
 - a deploy repo for a service, with the service's real ports and env vars
 - a shared library and the apps that use it: "which of my projects still use v1?"
